@@ -82,9 +82,9 @@ to this one, and opens the docs site in Chrome (6 of 6):
 | | |
 |---|---|
 | Row counts | the same as above |
-| `dbt build` | PASS=53 WARN=0 ERROR=0 SKIP=0 (7 seeds, 10 table models, 1 view model, 33 data tests, 2 unit tests); 3.38 to 3.75 s as dbt reports it, 7.69 to 8.25 s wall time (3 runs) |
-| `dbt docs generate --static` | 3.18 to 3.30 s, one 2.6 MB HTML file |
-| `tools/check.sh` | 7 checks passing, 26.3 s |
+| `dbt build` | PASS=53 WARN=0 ERROR=0 SKIP=0 (7 seeds, 10 table models, 1 view model, 33 data tests, 2 unit tests); 2.94 to 3.04 s as dbt reports it, 6.41 to 6.72 s wall time (3 runs) |
+| `dbt docs generate --static` | 2.65 to 2.79 s, one 2.6 MB HTML file |
+| `tools/check.sh` | 7 checks passing, 21.8 s |
 | Comparison with the plain pipeline | 0 differing rows in all 8 tables (the plain version's rejected and reposts tables have one extra column, `line`, left out of the comparison) |
 
 ![The docs site on the postings model](docs/docs-site.png)
