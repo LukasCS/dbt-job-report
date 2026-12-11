@@ -1,0 +1,71 @@
+version: 2
+
+models:
+  - name: stg_postings
+    description: >
+      Every raw row, parsed and cleaned. Country, remote type and seniority are mapped through
+      the alias seeds; seniority falls back to a word in the title. Salaries are converted to
+      US dollars per month with the example rates in the fx_rates seed, and a swapped minimum
+      and maximum are put back in order.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [run_date, posting_id]
+    columns:
+      - name: posting_id
+        description: "source:source_id. Null when the raw row has no id (the row is then rejected)."
+      - name: run_date
+        description: The day the row was loaded, from the landed file's name.
+        data_tests: [not_null]
+      - name: remote
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [remote, hybrid, onsite, unknown]
+      - name: seniority
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [junior, mid, senior, lead, unknown]
+      - name: salary_min_usd
+        description: Lower end of the salary in US dollars per month, before the plausibility rule.
+      - name: salary_was_swapped
+        description: True when the source gave the minimum above the maximum.
+      - name: salary_unknown_currency
+        description: True when there is a salary but its currency is not in the fx_rates seed.
+
+unit_tests:
+  - name: stg_postings_normalizes_untidy_fields
+    description: Country spelling, remote and seniority words, a yearly salary in reais with min and max swapped, HTML and an emoji in text.
+    model: stg_postings
+    given:
+      - input: ref('raw_postings')
+        format: sql
+        rows: |
+          select 'data/raw/2026-10-07.jsonl' as filename, 'file' as source, 'F-1' as source_id,
+                 'Sênior Desenvolvedor Backend 🚀' as title, ' Acme SpA ' as company, '  Brasil ' as country,
+                 'São Paulo' as city, '100% remoto' as remote, null::varchar as seniority,
+                 {'min': 270000.0, 'max': 216000.0, 'currency': 'brl', 'period': 'year'} as salary,
+                 ['python'] as tags, '<p>Python and <b>PostgreSQL</b></p>' as description_html,
+                 '2026-10-06T10:00:00-03:00' as published_at, 'https://example.invalid/jobs/F-1' as url
+      - input: ref('fx_rates')
+        rows:
+          - {currency: BRL, units_per_usd: 5}
+      - input: ref('country_aliases')
+        rows:
+          - {alias: brasil, country_code: BR}
+      - input: ref('remote_aliases')
+        rows:
+          - {alias: 100% remoto, remote: remote}
+      - input: ref('seniority_aliases')
+        rows:
+          - {alias: sênior, seniority: senior}
+      - input: ref('role_patterns')
+        rows:
+          - {priority: 1, role_family: backend, pattern: "(?i)backend"}
+    expect:
+      rows:
+        - {posting_id: "file:F-1", run_date: 2026-10-07, title: "Sênior Desenvolvedor Backend", company: Acme SpA,
+           country_code: BR, remote: remote, seniority: senior, role_family: backend,
+           salary_min_usd: 3600, salary_max_usd: 4500, salary_was_swapped: true,
+           description: "Python and PostgreSQL", published_date: 2026-10-06}

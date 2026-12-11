@@ -1,0 +1,93 @@
+version: 2
+
+models:
+  - name: rejected_postings
+    description: Raw rows that cannot be used, each with the reason. Every raw row is in exactly one of postings, rejected_postings or reposts.
+    columns:
+      - name: reason
+        data_tests: [not_null]
+
+  - name: int_postings_ranked
+    description: Usable rows with id_seen and previous_date, which decide whether a row is a new job or a repost.
+
+  - name: reposts
+    description: The same job seen again (same id on a later day, or same company, title and country within the repost window).
+    columns:
+      - name: reason
+        data_tests: [not_null]
+
+  - name: postings
+    description: One row per distinct job, salaries in US dollars per month.
+    data_tests:
+      - expression_is_true:
+          arguments:
+            expression: "salary_min_usd <= salary_max_usd"
+      - expression_is_true:
+          arguments:
+            expression: "salary_min_usd >= {{ var('salary_floor_usd') }} and salary_max_usd <= {{ var('salary_ceiling_usd') }}"
+      - expression_is_true:
+          arguments:
+            expression: "published_date <= run_date"
+    columns:
+      - name: posting_id
+        data_tests: [unique, not_null]
+      - name: title
+        data_tests: [not_null]
+      - name: company
+        data_tests: [not_null]
+      - name: published_at
+        data_tests: [not_null]
+      - name: country_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('countries')
+                field: country_code
+      - name: remote
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [remote, hybrid, onsite, unknown]
+      - name: seniority
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [junior, mid, senior, lead, unknown]
+      - name: week_start
+        description: Monday of the week the job was published.
+      - name: salary_mid_usd
+        description: Middle of the salary range, US dollars per month. Null when there is no salary or it was dropped.
+      - name: salary_dropped
+        description: True when the salary was outside the plausible range or in an unknown currency.
+
+  - name: posting_skills
+    description: Which known skills each posting asks for.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [posting_id, skill]
+    columns:
+      - name: posting_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('postings')
+                field: posting_id
+
+unit_tests:
+  - name: postings_drops_implausible_salary_and_skips_reposts
+    model: postings
+    given:
+      - input: ref('int_postings_ranked')
+        rows:
+          - {posting_id: "a", id_seen: 1, previous_date: null, published_date: 2026-10-06, salary_min_usd: 2000, salary_max_usd: 3000, title: t, company: c, country_code: CL}
+          - {posting_id: "b", id_seen: 1, previous_date: null, published_date: 2026-10-06, salary_min_usd: 135135, salary_max_usd: 162162, title: t, company: c, country_code: CL}
+          - {posting_id: "c", id_seen: 2, previous_date: null, published_date: 2026-10-06, title: t, company: c, country_code: CL}
+          - {posting_id: "d", id_seen: 1, previous_date: 2026-10-01, published_date: 2026-10-06, title: t, company: c, country_code: CL}
+          - {posting_id: "e", id_seen: 1, previous_date: 2026-08-01, published_date: 2026-10-06, title: t, company: c, country_code: CL}
+    expect:
+      rows:
+        - {posting_id: "a", salary_mid_usd: 2500, salary_dropped: false}
+        - {posting_id: "b", salary_mid_usd: null, salary_dropped: true}
+        - {posting_id: "e", salary_mid_usd: null, salary_dropped: false}

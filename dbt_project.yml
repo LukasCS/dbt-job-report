@@ -1,0 +1,44 @@
+name: job_report
+version: "1.0.0"
+config-version: 2
+profile: job_report
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+flags:
+  send_anonymous_usage_stats: false
+  version_check: false
+
+vars:
+  # A salary outside this range, in US dollars per month, is treated as an input error.
+  salary_floor_usd: 150
+  salary_ceiling_usd: 40000
+  # The same company, title and country within this many days counts as a repost.
+  repost_window_days: 30
+
+seeds:
+  job_report:
+    +schema: seeds
+    role_patterns:
+      +column_types: {priority: integer, role_family: varchar, pattern: varchar}
+    skills:
+      +column_types: {skill: varchar, category: varchar, pattern: varchar}
+    fx_rates:
+      +column_types: {currency: varchar, units_per_usd: double}
+
+models:
+  job_report:
+    staging:
+      +schema: staging
+      +materialized: table
+    core:
+      +schema: core
+      +materialized: table
+    marts:
+      +schema: mart
+      +materialized: table

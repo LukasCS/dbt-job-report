@@ -1,0 +1,15 @@
+version: 2
+
+models:
+  - name: raw_postings
+    description: >
+      One row per line of the landed files in data/raw. scripts/make_raw.py lands them, one
+      file per day named YYYY-MM-DD.jsonl. Nothing is cleaned at this point.
+    columns:
+      - name: filename
+        description: Path of the landed file; its name is the load date.
+        data_tests: [not_null]
+      - name: source_id
+        description: The posting's id at its source.
+      - name: salary
+        description: "min, max, currency and period (month or year), or null when the posting has no salary."

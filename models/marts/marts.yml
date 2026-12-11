@@ -1,0 +1,25 @@
+version: 2
+
+models:
+  - name: weekly_overview
+    description: Postings, companies, remote share and median monthly salary per week (weeks start on Monday).
+    columns:
+      - name: week_start
+        data_tests: [unique, not_null]
+  - name: weekly_country
+    description: Postings and median salary per week and country.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [week_start, country_code]
+  - name: weekly_skill
+    description: How many postings asked for each skill per week, and what share of that week's postings that is.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [week_start, skill]
+      - expression_is_true:
+          arguments:
+            expression: "share > 0 and share <= 1"
+  - name: weekly_salary
+    description: 25th percentile, median and 75th percentile monthly salary per week, role family and seniority.

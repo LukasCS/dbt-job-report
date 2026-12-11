@@ -1,0 +1,29 @@
+version: 2
+
+seeds:
+  - name: countries
+    description: The 9 countries covered, with their currency.
+    columns:
+      - name: country_code
+        data_tests: [unique, not_null]
+  - name: country_aliases
+    description: Country spellings seen in sources (lower case) and the country code each means.
+    columns:
+      - name: alias
+        data_tests: [unique]
+  - name: fx_rates
+    description: Units of each currency per US dollar. Fixed example values, not live rates.
+    columns:
+      - name: currency
+        data_tests: [unique]
+  - name: remote_aliases
+    description: Words sources use for remote, hybrid and on-site work.
+  - name: seniority_aliases
+    description: Words sources use for seniority levels.
+  - name: role_patterns
+    description: Regular expressions on the title that decide the role family; the lowest priority number wins.
+  - name: skills
+    description: Regular expressions that find each skill in a posting's tags, title and description.
+    columns:
+      - name: skill
+        data_tests: [unique]
